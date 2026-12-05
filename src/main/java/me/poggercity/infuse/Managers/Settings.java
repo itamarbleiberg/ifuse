@@ -171,10 +171,24 @@ public final class Settings {
       return ritualDimensions(effect).contains(world.getEnvironment());
    }
 
-   /** Ritual length in seconds. 0 means the effect is handed out instantly (only used for normal effects). */
+   /** Whether this effect uses its own ritual times (effects.&lt;effect&gt;.craft) instead of the ones in rituals. */
+   public static boolean ownRitualTimes(String effect) {
+      return bool(craftPath(effect) + ".own_ritual_times", false);
+   }
+
+   /**
+    * Ritual length in seconds. 0 means the effect is handed out instantly (only used for normal effects). The times in
+    * rituals apply to every effect; an effect with own_ritual_times uses the two times in its craft section instead.
+    */
    public static int ritualSeconds(String effect, boolean augmented) {
-      String key = augmented ? "augmented_ritual_seconds" : "normal_ritual_seconds";
-      return Math.max(0, (int)num(craftPath(effect) + "." + key, augmented ? 600 : 0));
+      if (ownRitualTimes(effect)) {
+         String key = augmented ? "augmented_ritual_seconds" : "normal_ritual_seconds";
+         return Math.max(0, (int)num(craftPath(effect) + "." + key, augmented ? 600 : 0));
+      } else if (augmented) {
+         return Math.max(0, (int)num("rituals.augmented_ritual_seconds", 600));
+      } else {
+         return bool("rituals.normal_effects_need_ritual", false) ? Math.max(0, (int)num("rituals.normal_ritual_seconds", 300)) : 0;
+      }
    }
 
    /** Blocks from 0, 0 within which effects can be crafted (0 or less = anywhere). */

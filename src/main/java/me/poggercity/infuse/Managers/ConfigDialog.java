@@ -299,6 +299,11 @@ public class ConfigDialog implements TabExecutor {
       String[] parts = rel.split("\\.");
       String name = parts[parts.length - 1];
       String unit = unitFor(name, this.template().get(sectionPath + "." + rel));
+      if (sectionPath.endsWith(".craft") && name.endsWith("_ritual_seconds")) {
+         // An effect's own ritual times only count with "Own ritual times" on (otherwise the Rituals page decides).
+         unit = " (with own ritual times)";
+      }
+
       if (parts.length >= 2) {
          String owner = humanize(parts[parts.length - 2]);
          return name.equals("enabled") ? owner + " (on/off)" : owner + ": " + name.replace('_', ' ') + unit;
@@ -456,7 +461,8 @@ public class ConfigDialog implements TabExecutor {
          }
 
          List<String> errors = new ArrayList<>();
-         int changed = this.save(fields, shown, view, errors);
+         List<String> changedPaths = new ArrayList<>();
+         int changed = this.save(fields, shown, view, errors, changedPaths);
          if (changed > 0) {
             p.sendMessage(Component.text("Saved " + title + " (" + changed + " changed).", NamedTextColor.GREEN));
          } else if (errors.isEmpty()) {
@@ -465,6 +471,14 @@ public class ConfigDialog implements TabExecutor {
 
          for (String error : errors) {
             p.sendMessage(Component.text(error, NamedTextColor.RED));
+         }
+
+         // An effect's own ritual times were changed, but it uses the shared ones: say so instead of a silent no-op.
+         String[] path = sectionPath.split("\\.");
+         if (path.length == 3 && path[2].equals("craft") && !Settings.ownRitualTimes(path[1])
+            && changedPaths.stream().anyMatch(changedPath -> changedPath.endsWith("_ritual_seconds"))) {
+            p.sendMessage(Component.text(title(path[1]) + " uses the ritual times on the Rituals page. Turn on \"Own ritual times\" to use these two.",
+               NamedTextColor.YELLOW));
          }
 
          this.openSection(p, sectionPath, title, back);
@@ -521,7 +535,7 @@ public class ConfigDialog implements TabExecutor {
       }
    }
 
-   private int save(List<Field> fields, Map<String, Object> shown, DialogResponseView view, List<String> errors) {
+   private int save(List<Field> fields, Map<String, Object> shown, DialogResponseView view, List<String> errors, List<String> changedPaths) {
       FileConfiguration cfg = this.cfg();
       int changed = 0;
 
@@ -552,6 +566,7 @@ public class ConfigDialog implements TabExecutor {
 
          if (value != null && !sameValue(value, cfg.get(f.path))) {
             cfg.set(f.path, value);
+            changedPaths.add(f.path);
             changed++;
          }
       }

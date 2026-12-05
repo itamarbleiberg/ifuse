@@ -268,7 +268,7 @@ public class InfuseRecipeManager implements Listener {
       return this.plugin.getConfig().getBoolean("rituals.one_at_a_time", true);
    }
 
-   /** Starts a ritual. Ritual length comes from effects.<effect>.craft (augmented_ritual_seconds / normal_ritual_seconds). */
+   /** Starts a ritual. Ritual length comes from rituals.*_ritual_seconds, or the effect's own times (Settings.ritualSeconds). */
    private void startRitual(Player player, String recipeKey, Location brewingStand, boolean augmented) {
       int seconds = Settings.ritualSeconds(recipeKey, augmented);
       ActiveRitual ritual = new ActiveRitual(

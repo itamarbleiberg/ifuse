@@ -41,24 +41,31 @@ public class Strength implements Listener {
          || WinnersCurse.borrowsPassive(player, KEY);
    }
 
+   /**
+    * Base attack damage for the low_health_damage passive: +1 under 6 hearts, +2 under 4, +3 under 2. It counts the
+    * hearts the player has, not the ones they are missing, so extra hearts (Heart, its spark) never make it start
+    * earlier. The hearts are counted the way the game draws them (health rounded up), so a player who sees 6 full
+    * hearts never gets it. It used to start at 12 health and below, which includes 11.5 (drawn as 6 hearts) and 12.
+    */
+   static double lowHealthBaseDamage(double health) {
+      double shown = Math.ceil(health);
+      if (shown < 4.0) {
+         return 4.0;
+      } else if (shown < 8.0) {
+         return 3.0;
+      } else {
+         return shown < 12.0 ? 2.0 : 1.0;
+      }
+   }
+
    private void updateAttackDamageBasedOnHealth(Player player) {
       if (!this.hasStrengthHackEquipped(player) || !Settings.passive(KEY, "low_health_damage")) {
          this.resetAttackDamage(player);
       } else {
-         double currentHealth = player.getHealth();
          AttributeInstance attackDamage = player.getAttribute(Attribute.ATTACK_DAMAGE);
          if (attackDamage != null) {
-            double baseValue = attackDamage.getBaseValue();
-            double newValue = 1.0;
-            if (currentHealth <= 4.0) {
-               newValue = 4.0;
-            } else if (currentHealth <= 8.0) {
-               newValue = 3.0;
-            } else if (currentHealth <= 12.0) {
-               newValue = 2.0;
-            }
-
-            if (baseValue != newValue) {
+            double newValue = lowHealthBaseDamage(player.getHealth());
+            if (attackDamage.getBaseValue() != newValue) {
                attackDamage.setBaseValue(newValue);
             }
          }

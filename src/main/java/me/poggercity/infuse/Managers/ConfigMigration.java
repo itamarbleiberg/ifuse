@@ -362,6 +362,11 @@ public final class ConfigMigration {
          }
       }
 
+      // 7) Ritual times: the converted per-effect times decide the shared ones in rituals (2.9). "fresh" starts as the
+      // template, so what the old file had decides which of the new settings are missing.
+      RitualAdoption ritualTimes = adoptSharedRitualTimes(fresh, template(plugin), old);
+      String ritualNote = ritualTimes == null ? null : ritualTimes.note;
+
       // Anything else in the old file is reported so nothing disappears silently (the backup still has it).
       List<String> dropped = new ArrayList<>();
       Set<String> reasons = new java.util.LinkedHashSet<>();
@@ -402,6 +407,10 @@ public final class ConfigMigration {
          plugin.getLogger().info("[config] " + note + ".");
       }
 
+      if (ritualNote != null) {
+         plugin.getLogger().info("[config] " + ritualNote);
+      }
+
       if (!dropped.isEmpty()) {
          plugin.getLogger().warning("[config] These old settings don't exist any more and were not carried over: " + String.join(", ", dropped));
       }
@@ -417,6 +426,9 @@ public final class ConfigMigration {
    private static boolean fillMissing(JavaPlugin plugin, File file, YamlConfiguration current) {
       YamlConfiguration template = template(plugin);
       List<String> added = new ArrayList<>();
+      // A 2.8 file: its per-effect ritual times decide the new shared ones (the defaults could change its rituals).
+      RitualAdoption ritualTimes = adoptSharedRitualTimes(current, template, current);
+      String ritualNote = ritualTimes == null ? null : ritualTimes.note;
 
       for (String path : template.getKeys(true)) {
          if (!template.isConfigurationSection(path) && !path.contains(".recipe.") && !current.contains(path, true)) {
@@ -439,7 +451,7 @@ public final class ConfigMigration {
          }
       }
 
-      if (added.isEmpty()) {
+      if (added.isEmpty() && ritualNote == null) {
          return false;
       }
 
@@ -447,12 +459,151 @@ public final class ConfigMigration {
          current.save(file);
       } catch (IOException ex) {
          plugin.getLogger().warning("[config] Could not add missing settings to config.yml: " + ex.getMessage());
+         if (ritualTimes != null) {
+            // Without them every effect would use the default shared times until the file can be saved.
+            for (String path : ritualTimes.paths) {
+               plugin.getConfig().set(path, current.get(path));
+            }
+
+            plugin.getLogger().warning("[config] The ritual times were kept for now: " + ritualNote);
+         }
+
          return false;
       }
 
-      plugin.getLogger().info("[config] Added missing settings to config.yml with their default values: " + String.join(", ", added));
+      if (ritualNote != null) {
+         plugin.getLogger().info("[config] " + ritualNote);
+      }
+
+      if (!added.isEmpty()) {
+         plugin.getLogger().info("[config] Added missing settings to config.yml with their default values: " + String.join(", ", added));
+      }
+
       plugin.reloadConfig();
       return true;
+   }
+
+   // ----- ritual times for all effects (2.9) -----
+
+   private static final String SHARED_AUGMENTED = "rituals.augmented_ritual_seconds";
+   private static final String SHARED_NEED = "rituals.normal_effects_need_ritual";
+   private static final String SHARED_NORMAL = "rituals.normal_ritual_seconds";
+
+   private static String ownFlag(String effect) {
+      return Settings.craftPath(effect) + ".own_ritual_times";
+   }
+
+   /** What adoptSharedRitualTimes set: the paths, and the effects that keep their own times. */
+   private static final class RitualAdoption {
+      final List<String> paths = new ArrayList<>();
+      final List<String> own = new ArrayList<>();
+      String note;
+   }
+
+   /**
+    * Before 2.9 every effect had its own two ritual times. Now the times in rituals apply to all effects, and an effect
+    * only uses its own with own_ritual_times: true. This fills in whichever of these settings a file is missing, so that
+    * no ritual gets longer or shorter: a missing shared time comes from the most common pair of per-effect times, and
+    * every effect without own_ritual_times whose times differ from the shared ones keeps them (own_ritual_times: true).
+    * Values are read the way Settings reads them. Returns null if nothing was missing.
+    */
+   private static RitualAdoption adoptSharedRitualTimes(ConfigurationSection cfg, ConfigurationSection template, ConfigurationSection had) {
+      boolean augmentedMissing = !had.contains(SHARED_AUGMENTED, true);
+      boolean needMissing = !had.contains(SHARED_NEED, true);
+      boolean normalMissing = !had.contains(SHARED_NORMAL, true);
+      boolean sharedMissing = augmentedMissing || needMissing || normalMissing;
+      List<String> unflagged = new ArrayList<>();
+
+      for (String e : EFFECTS) {
+         if (!had.contains(ownFlag(e), true)) {
+            unflagged.add(e);
+         }
+      }
+
+      if (!sharedMissing && unflagged.isEmpty()) {
+         return null;
+      }
+
+      // The ritual times every effect had until now (2.8 read them like this: whole seconds, never below 0).
+      Map<String, int[]> times = new LinkedHashMap<>();
+      Map<String, Integer> pairCounts = new LinkedHashMap<>();
+
+      for (String e : EFFECTS) {
+         String craft = Settings.craftPath(e);
+         int[] t = new int[]{Math.max(0, cfg.getInt(craft + ".augmented_ritual_seconds", 600)), Math.max(0, cfg.getInt(craft + ".normal_ritual_seconds", 0))};
+         times.put(e, t);
+         pairCounts.merge(t[0] + "/" + t[1], 1, Integer::sum);
+      }
+
+      // The most common pair, so the shared times are the ones most effects already had (the default pair wins a tie).
+      String best = "600/0";
+      int bestCount = pairCounts.getOrDefault(best, 0);
+
+      for (Map.Entry<String, Integer> c : pairCounts.entrySet()) {
+         if (c.getValue() > bestCount) {
+            best = c.getKey();
+            bestCount = c.getValue();
+         }
+      }
+
+      int pairAugmented = Integer.parseInt(best.substring(0, best.indexOf('/')));
+      int pairNormal = Integer.parseInt(best.substring(best.indexOf('/') + 1));
+      RitualAdoption done = new RitualAdoption();
+      if (augmentedMissing) {
+         set(cfg, template, SHARED_AUGMENTED, pairAugmented, done);
+      }
+
+      if (needMissing) {
+         set(cfg, template, SHARED_NEED, pairNormal > 0, done);
+      }
+
+      if (normalMissing) {
+         set(cfg, template, SHARED_NORMAL, pairNormal > 0 ? pairNormal : template.getInt(SHARED_NORMAL, 300), done);
+      }
+
+      if (sharedMissing && cfg instanceof YamlConfiguration y && template instanceof YamlConfiguration t) {
+         // The section's explanation: ritual times are no longer only per effect.
+         y.setComments("rituals", t.getComments("rituals"));
+      }
+
+      int augmented = Math.max(0, cfg.getInt(SHARED_AUGMENTED, 600));
+      int normal = cfg.getBoolean(SHARED_NEED, false) ? Math.max(0, cfg.getInt(SHARED_NORMAL, 300)) : 0;
+
+      for (String e : unflagged) {
+         int[] t = times.get(e);
+         boolean differs = t[0] != augmented || t[1] != normal;
+         set(cfg, template, ownFlag(e), differs, done);
+         if (differs) {
+            done.own.add(e);
+         }
+
+         // The explanations of the effect's two times now say when they are used.
+         if (cfg instanceof YamlConfiguration y && template instanceof YamlConfiguration tpl) {
+            for (String key : new String[]{".augmented_ritual_seconds", ".normal_ritual_seconds"}) {
+               String path = Settings.craftPath(e) + key;
+               if (y.contains(path, true) && !tpl.getInlineComments(path).isEmpty()) {
+                  y.setInlineComments(path, tpl.getInlineComments(path));
+               }
+            }
+         }
+      }
+
+      String shared = "augmented: " + augmented + " s, normal effects: " + (normal > 0 ? normal + " s" : "no ritual");
+      String keep = done.own.isEmpty()
+         ? (unflagged.isEmpty() ? "" : " Every effect uses them.")
+         : " " + String.join(", ", done.own.stream().map(EffectKeys::title).toList()) + " had different times and keep them (own_ritual_times: true).";
+      done.note = "Ritual times are now set for all effects in rituals (" + shared + ")." + keep;
+      return done;
+   }
+
+   /** Sets a value with the template's explanation (comment) for that setting. */
+   private static void set(ConfigurationSection cfg, ConfigurationSection template, String path, Object value, RitualAdoption done) {
+      cfg.set(path, value);
+      done.paths.add(path);
+      if (cfg instanceof YamlConfiguration y && template instanceof YamlConfiguration t) {
+         y.setComments(path, t.getComments(path));
+         y.setInlineComments(path, t.getInlineComments(path));
+      }
    }
 
    private static String removedReason(String path) {

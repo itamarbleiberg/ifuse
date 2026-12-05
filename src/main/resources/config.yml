@@ -65,9 +65,16 @@ starting_effects:
 # -----------------------------------------------------------------------------------------------------
 #  RITUALS
 #  Effects are crafted in a crafting table opened by right-clicking a brewing stand.
-#  Each effect's crafting limits, ritual times, dimensions and recipe are in its own section below.
+#  Each effect's crafting limits, dimensions and recipe are in its own section below. The ritual times here
+#  apply to every effect; an effect can have its own instead (own_ritual_times in its craft section).
 # -----------------------------------------------------------------------------------------------------
 rituals:
+  # How long the ritual for an augmented effect takes
+  augmented_ritual_seconds: 600
+  # true = normal effects need a ritual too, false = they are crafted right away
+  normal_effects_need_ritual: false
+  # How long the ritual for a normal effect takes when they need one (0 = crafted right away)
+  normal_ritual_seconds: 300
   # Only one ritual can run on the whole server at a time
   one_at_a_time: true
   # Right-clicking a brewing stand opens a crafting table instead of the brewing menu
@@ -92,8 +99,9 @@ effects:
     craft:
       augmented_crafts: 1             # how many augmented Emerald effects can be made (the first crafts)
       normal_crafts: 3                # how many normal ones after that (-1 = unlimited)
-      augmented_ritual_seconds: 600   # ritual time for an augmented effect
-      normal_ritual_seconds: 0        # ritual time for a normal effect (0 = crafted instantly)
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # own ritual time for an augmented effect (used with own_ritual_times: true)
+      normal_ritual_seconds: 0        # own ritual time for a normal effect, 0 = crafted right away (used with own_ritual_times: true)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["WSW", "OEO", "CTC"]
@@ -126,8 +134,9 @@ effects:
     craft:
       augmented_crafts: 1
       normal_crafts: 3
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["BPB", "FHF", "BPB"]
@@ -156,8 +165,9 @@ effects:
     craft:
       augmented_crafts: 1
       normal_crafts: 3
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["URU", "NPN", "URU"]
@@ -193,8 +203,9 @@ effects:
     craft:
       augmented_crafts: 1
       normal_crafts: 3
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["TPT", "HDH", "TPT"]
@@ -222,8 +233,9 @@ effects:
     craft:
       augmented_crafts: 1
       normal_crafts: 3
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["DBD", "GEG", "DND"]
@@ -251,8 +263,9 @@ effects:
     craft:
       augmented_crafts: 1
       normal_crafts: 3
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["PTP", "EBE", "PTP"]
@@ -278,8 +291,9 @@ effects:
     craft:
       augmented_crafts: 1
       normal_crafts: 3
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["EME", "SOS", "ERE"]
@@ -308,8 +322,9 @@ effects:
     craft:
       augmented_crafts: 1
       normal_crafts: 3
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["EHE", "TCT", "EHE"]
@@ -339,8 +354,9 @@ effects:
     craft:
       augmented_crafts: 1
       normal_crafts: 3
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["EHE", "PAP", "EME"]
@@ -364,8 +380,9 @@ effects:
     craft:
       augmented_crafts: 1
       normal_crafts: 3
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["RSR", "DHE", "RNR"]
@@ -388,8 +405,9 @@ effects:
     craft:
       augmented_crafts: 1
       normal_crafts: 3
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["PRP", "SWA", "PRP"]
@@ -417,8 +435,9 @@ effects:
     craft:
       augmented_crafts: 1
       normal_crafts: 3
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["BLB", "TCT", "BLB"]
@@ -444,8 +463,9 @@ effects:
     craft:
       augmented_crafts: 0
       normal_crafts: 1
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["HSH", "SDS", "HSH"]
@@ -469,8 +489,9 @@ effects:
     craft:
       augmented_crafts: 1
       normal_crafts: 1
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["ABA", "BCB", "DBE"]
@@ -503,8 +524,9 @@ effects:
     craft:
       augmented_crafts: 1
       normal_crafts: 3
-      augmented_ritual_seconds: 600
-      normal_ritual_seconds: 0
+      own_ritual_times: false         # true = this effect uses its own two ritual times instead of the ones in rituals
+      augmented_ritual_seconds: 600   # used with own_ritual_times: true
+      normal_ritual_seconds: 0        # used with own_ritual_times: true (0 = crafted right away)
       dimensions: [overworld, nether, end]
       recipe:
         shape: ["VGV", "ERE", "VGV"]
